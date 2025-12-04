@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing George Washingtons</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            font-family: 'Courier New', monospace;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        h1 {
+            color: #e0e0e0;
+            margin-bottom: 30px;
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+        }
+
+        .arena {
+            width: 800px;
+            height: 500px;
+            background: linear-gradient(180deg, #0d1117 0%, #161b22 100%);
+            border: 3px solid #30363d;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 0 60px rgba(0, 0, 0, 0.5),
+                inset 0 0 100px rgba(0, 0, 0, 0.3);
+        }
+
+        .arena::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(255, 215, 0, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 20%, rgba(255, 215, 0, 0.05) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .george {
+            position: absolute;
+            border-radius: 50%;
+            will-change: transform;
+            overflow: hidden;
+            border: 3px solid #c9a227;
+            box-shadow: 
+                0 0 20px rgba(201, 162, 39, 0.4),
+                inset 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .george img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 28px;
+            font-size: 0.9rem;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #21262d 0%, #161b22 100%);
+            color: #c9d1d9;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: linear-gradient(180deg, #30363d 0%, #21262d 100%);
+            border-color: #484f58;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bouncing George Washingtons</h1>
+        <div class="arena" id="arena"></div>
+        <div class="controls">
+            <button onclick="addGeorge()">Add George</button>
+            <button onclick="clearAll()">Clear All</button>
+            <button onclick="toggleGravity()">Toggle Gravity</button>
+        </div>
+    </div>
+
+    <script>
+        const arena = document.getElementById('arena');
+        const arenaWidth = 800;
+        const arenaHeight = 500;
+        
+        // Public domain George Washington portrait from Wikimedia Commons
+        const georgeImage = 'https://upload.wikimedia.org/wikipedia/commons/b/b6/Gilbert_Stuart_Williamstown_Portrait_of_George_Washington.jpg';
+        
+        let georges = [];
+        let animationId;
+        let gravityEnabled = false;
+        const gravity = 0.3;
+        const friction = 1.0;
+        const bounceDamping = 1.0;
+
+        class George {
+            constructor(x, y, size) {
+                this.x = x;
+                this.y = y;
+                this.size = size;
+                this.vx = (Math.random() > 0.5 ? 1 : -1) * (3 + Math.random() * 5);
+                this.vy = (Math.random() > 0.5 ? 1 : -1) * (3 + Math.random() * 5);
+                
+                this.element = document.createElement('div');
+                this.element.className = 'george';
+                this.element.style.width = `${size}px`;
+                this.element.style.height = `${size}px`;
+                
+                const img = document.createElement('img');
+                img.src = georgeImage;
+                img.alt = 'George Washington';
+                this.element.appendChild(img);
+                
+                arena.appendChild(this.element);
+            }
+
+            update() {
+                if (gravityEnabled) {
+                    this.vy += gravity;
+                }
+
+                this.vx *= friction;
+                this.vy *= friction;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Bounce off walls
+                if (this.x <= 0) {
+                    this.x = 0;
+                    this.vx = -this.vx * bounceDamping;
+                } else if (this.x + this.size >= arenaWidth) {
+                    this.x = arenaWidth - this.size;
+                    this.vx = -this.vx * bounceDamping;
+                }
+
+                if (this.y <= 0) {
+                    this.y = 0;
+                    this.vy = -this.vy * bounceDamping;
+                } else if (this.y + this.size >= arenaHeight) {
+                    this.y = arenaHeight - this.size;
+                    this.vy = -this.vy * bounceDamping;
+                    
+                    if (gravityEnabled && Math.abs(this.vy) < 2) {
+                        this.vx += (Math.random() - 0.5) * 2;
+                    }
+                }
+
+                this.element.style.transform = `translate(${this.x}px, ${this.y}px)`;
+            }
+
+            remove() {
+                this.element.remove();
+            }
+        }
+
+        function init() {
+            // Create 5 bouncing Georges
+            for (let i = 0; i < 5; i++) {
+                const size = 60 + Math.random() * 40;
+                const x = 50 + i * 140;
+                const y = 100 + Math.random() * 200;
+                georges.push(new George(x, y, size));
+            }
+
+            animate();
+        }
+
+        function animate() {
+            georges.forEach(george => george.update());
+            checkCollisions();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function checkCollisions() {
+            for (let i = 0; i < georges.length; i++) {
+                for (let j = i + 1; j < georges.length; j++) {
+                    const g1 = georges[i];
+                    const g2 = georges[j];
+
+                    const dx = (g2.x + g2.size / 2) - (g1.x + g1.size / 2);
+                    const dy = (g2.y + g2.size / 2) - (g1.y + g1.size / 2);
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const minDist = (g1.size + g2.size) / 2;
+
+                    if (distance < minDist) {
+                        const angle = Math.atan2(dy, dx);
+                        const overlap = minDist - distance;
+
+                        const separateX = Math.cos(angle) * overlap / 2;
+                        const separateY = Math.sin(angle) * overlap / 2;
+
+                        g1.x -= separateX;
+                        g1.y -= separateY;
+                        g2.x += separateX;
+                        g2.y += separateY;
+
+                        const tempVx = g1.vx;
+                        const tempVy = g1.vy;
+
+                        const m1 = g1.size;
+                        const m2 = g2.size;
+                        const totalMass = m1 + m2;
+
+                        g1.vx = (g1.vx * (m1 - m2) + 2 * m2 * g2.vx) / totalMass;
+                        g1.vy = (g1.vy * (m1 - m2) + 2 * m2 * g2.vy) / totalMass;
+                        g2.vx = (g2.vx * (m2 - m1) + 2 * m1 * tempVx) / totalMass;
+                        g2.vy = (g2.vy * (m2 - m1) + 2 * m1 * tempVy) / totalMass;
+                    }
+                }
+            }
+        }
+
+        function addGeorge() {
+            const size = 60 + Math.random() * 40;
+            const x = Math.random() * (arenaWidth - size);
+            const y = Math.random() * (arenaHeight - size);
+            georges.push(new George(x, y, size));
+        }
+
+        function clearAll() {
+            georges.forEach(george => george.remove());
+            georges = [];
+        }
+
+        function toggleGravity() {
+            gravityEnabled = !gravityEnabled;
+            if (gravityEnabled) {
+                georges.forEach(george => {
+                    george.vy += (Math.random() - 0.5) * 5;
+                    george.vx += (Math.random() - 0.5) * 5;
+                });
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
